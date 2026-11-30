@@ -4,7 +4,7 @@ import LandingPage from "./features/landing/LandingPage";
 import AuthPage from "./features/auth/pages/AuthPage";
 import SellerLogin from "./features/auth/pages/SellerLogin";
 import SellerRegister from "./features/auth/pages/SellerRegister";
-import Home from "./features/Home/pages/Home";
+import Home from "./features/home/pages/Home";
 import AdminLogin from "./features/admin/pages/AdminLogin";
 import AdminDashboard from "./features/admin/pages/AdminDashboard";
 import SellerDashboard from "./features/seller/pages/SellerDashboard";

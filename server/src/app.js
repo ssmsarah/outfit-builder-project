@@ -1,8 +1,10 @@
 import express from "express";
 import cors from "cors";
+import mongoose from "mongoose";
 import path from "path";
 import { fileURLToPath } from "url";
 
+import { connectDB } from "./config/db.js";
 import productRoutes from "./routes/productRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
@@ -23,7 +25,19 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
+// Used locally. Vercel ignores express.static and serves public/** itself.
+app.use("/uploads", express.static(path.join(__dirname, "..", "public", "uploads")));
+
+// Vercel may load this file without running index.js, so make sure the
+// database is connected before any API route runs.
+app.use("/api", async (req, res, next) => {
+  try {
+    if (mongoose.connection.readyState !== 1) await connectDB();
+    next();
+  } catch {
+    res.status(500).json({ message: "Database unavailable" });
+  }
+});
 
 app.use("/api/products", productRoutes);
 app.use("/api/auth", authRoutes);
