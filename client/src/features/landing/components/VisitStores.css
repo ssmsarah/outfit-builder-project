@@ -134,3 +134,36 @@
 .view-all-btn:hover{
     background: #c54b6f;
 }
+
+/* Phones: stores wrap onto more rows */
+@media (max-width: 700px){
+    .visit-stores{
+        padding:50px 12px;
+    }
+
+    .brand-wrapper{
+        gap:8px;
+    }
+
+    .brand-slider{
+        flex-wrap:wrap;
+        justify-content:center;
+        gap:18px 8px;
+        min-width:0;
+    }
+
+    .brand-card{
+        width:112px;
+    }
+
+    .brand-circle{
+        width:96px;
+        height:96px;
+    }
+
+    .arrow-btn{
+        width:32px;
+        height:32px;
+        flex-shrink:0;
+    }
+}
