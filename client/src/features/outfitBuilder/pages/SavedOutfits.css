@@ -1,20 +1,21 @@
 .so-page {
-  --so-purple: #7c3aed;
+  --so-pink: #d95d81;
 
   min-height: 70vh;
-  padding: 50px 80px;
-  background: #fbfaff;
+  padding: 60px 80px;
+  background: #fff8f8;
 }
 
 .so-page h1 {
-  font-size: 32px;
-  color: #1f1a2e;
-  margin-bottom: 30px;
+  font-size: 42px;
+  color: var(--so-pink);
+  margin-bottom: 50px;
+  text-align: center;
 }
 
 .so-status-msg {
   text-align: center;
-  color: #7a7489;
+  color: #777777;
 }
 
 .so-empty {
@@ -24,20 +25,20 @@
   gap: 12px;
 
   text-align: center;
-  color: #7a7489;
+  color: #777777;
 
   padding: 80px 20px;
 }
 
 .so-empty h2 {
-  color: #1f1a2e;
+  color: #333333;
   font-size: 22px;
 }
 
 .so-empty button {
   margin-top: 10px;
 
-  background: var(--so-purple);
+  background: var(--so-pink);
   color: white;
 
   border: none;
@@ -52,7 +53,7 @@
 }
 
 .so-empty button:hover {
-  background: #5b21b6;
+  background: #c84e72;
   transform: translateY(-2px);
 }
 
@@ -62,11 +63,13 @@
   gap: 20px;
 
   max-width: 1200px;
+  margin: 0 auto;
+  justify-content: center;
 }
 
 .so-card {
   background: white;
-  border: 1px solid #ece8f3;
+  border: 1px solid #f5e5e9;
   border-radius: 18px;
   padding: 20px;
 
@@ -87,16 +90,16 @@
   padding-bottom: 12px;
   margin-bottom: 12px;
 
-  border-bottom: 1px solid #ece8f3;
+  border-bottom: 1px solid #f5e5e9;
 }
 
 .so-card-header strong {
-  color: #1f1a2e;
+  color: #333333;
   font-size: 15px;
 }
 
 .so-card-date {
-  color: #9b8fae;
+  color: #a28d95;
   font-size: 12px;
 }
 
@@ -113,7 +116,7 @@
   object-fit: contain;
   padding: 6px;
 
-  background: #f6f5f9;
+  background: #fdf1f4;
   border-radius: 10px;
 }
 
@@ -123,14 +126,14 @@
   align-items: center;
 
   padding-top: 14px;
-  border-top: 1px solid #ece8f3;
+  border-top: 1px solid #f5e5e9;
 
   font-size: 13px;
-  color: #7a7489;
+  color: #777777;
 }
 
 .so-card-footer strong {
-  color: var(--so-purple);
+  color: var(--so-pink);
   font-size: 15px;
 }
 
@@ -149,7 +152,7 @@
   border-radius: 999px;
   padding: 8px 16px;
 
-  background: var(--so-purple);
+  background: var(--so-pink);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -159,11 +162,11 @@
 }
 
 .so-add-to-cart:hover:not(:disabled) {
-  background: #5b21b6;
+  background: #c84e72;
 }
 
 .so-add-to-cart:disabled {
-  background: #c4b5e8;
+  background: #e995a9;
   cursor: not-allowed;
 }
 
@@ -173,7 +176,7 @@
   width: 32px;
   height: 32px;
 
-  border: 1px solid #ece8f3;
+  border: 1px solid #f5e5e9;
   border-radius: 50%;
   background: #fff;
   color: #c0374a;

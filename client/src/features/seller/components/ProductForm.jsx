@@ -287,7 +287,7 @@ if (form.category.length === 0) {
           <label>Product Image</label>
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/gif,image/webp,image/avif"
             onChange={handleImageChange}
             required={mode === "add"}
           />

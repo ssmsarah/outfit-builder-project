@@ -68,13 +68,6 @@ const Hero = () => {
 
         <img src={heroImage} alt="Featured style" className="hero-image" />
 
-        <div className="hero-float-card">
-          <div className="hero-float-icon">✦</div>
-          <div>
-            <strong>Handpicked Styles</strong>
-            <span>Curated from real stores</span>
-          </div>
-        </div>
 
       </div>
 

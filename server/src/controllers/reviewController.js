@@ -39,6 +39,12 @@ export const createReview = async (req, res) => {
       return res.status(404).json({ message: "Product not found" });
     }
 
+    if (String(product.seller) === req.user.userId) {
+      return res.status(403).json({
+        message: "You cannot review your own product",
+      });
+    }
+
     const review = await Review.create({
       product: productId,
       customer: req.user.userId,

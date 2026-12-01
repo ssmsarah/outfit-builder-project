@@ -16,6 +16,7 @@ import { useCart } from "../../../context/CartContext";
 import { useWishlist } from "../../../context/WishlistContext";
 import { useSavedOutfits } from "../../../context/SavedOutfitsContext";
 import "./Navbar.css";
+import { clearSession } from "../../../utils/session";
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -37,8 +38,7 @@ const Navbar = () => {
   const savedOutfits = useSavedOutfits();
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearSession();
 
     cart?.refresh();
     wishlist?.refresh();

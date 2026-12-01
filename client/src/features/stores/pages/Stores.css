@@ -130,3 +130,26 @@
 .store-page-card button:hover {
   background: #c84e72;
 }
+
+/* Smaller screens */
+@media (max-width: 900px) {
+  .stores-page {
+    padding: 40px 20px;
+  }
+
+  .stores-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .stores-grid {
+    grid-template-columns: 1fr;
+    max-width: 340px;
+  }
+
+  .stores-header h1 {
+    font-size: 32px;
+  }
+}

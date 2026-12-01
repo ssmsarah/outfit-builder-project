@@ -7,9 +7,17 @@ dotenv.config();
 
 const createAdmin = async () => {
   try {
+    // Never keep a real password in the code
+    const adminPassword = process.env.ADMIN_PASSWORD;
+
+    if (!adminPassword || adminPassword.length < 12) {
+      console.error("Set ADMIN_PASSWORD (at least 12 characters) before running this script.");
+      process.exit(1);
+    }
+
     await connectDB();
 
-    const adminEmail = "admin@shoppea.com";
+    const adminEmail = process.env.ADMIN_EMAIL || "admin@shoppea.com";
 
     const existingAdmin = await User.findOne({
       email: adminEmail,
@@ -20,7 +28,7 @@ const createAdmin = async () => {
       process.exit(0);
     }
 
-    const hashedPassword = await bcrypt.hash("Admin@123", 10);
+    const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
     const admin = await User.create({
       name: "Shoppea Admin",

@@ -36,10 +36,19 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Not required for accounts that sign in with Google
     password: {
       type: String,
-      required: true,
+      required: function () {
+        return !this.googleId;
+      },
       minlength: 6,
+    },
+
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
 
     role: {

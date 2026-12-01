@@ -2470,3 +2470,16 @@
     min-width: 700px;
   }
 }
+
+/* Phones: the status controls move under the item name */
+@media (max-width: 600px) {
+  .seller-order-item {
+    grid-template-columns: 48px 1fr;
+  }
+
+  .order-item-status-pill,
+  .order-item-status-select {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

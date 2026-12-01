@@ -30,7 +30,7 @@ const Footer = () => {
 
           <Link to="/">Home</Link>
           <Link to="/stores">Stores</Link>
-          <Link to="/category">Categories</Link>
+          <Link to="/categories">Categories</Link>
           <Link to="/new-arrivals">New Arrivals</Link>
           <Link to="/outfit-builder">Outfit Builder</Link>
         </div>

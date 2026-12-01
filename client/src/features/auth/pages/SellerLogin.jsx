@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import logo from "../../../assets/shopea.png";
 import { API_BASE_URL } from "../../../api/axios";
+import { saveSession } from "../../../utils/session";
 import "./SellerAuth.css";
 
 const SellerLogin = () => {
@@ -46,11 +47,11 @@ const handleSubmit = async (e) => {
       throw new Error(data.message || "Login failed");
     }
 
-    localStorage.setItem("token", data.token);
-    localStorage.setItem(
-      "user",
-      JSON.stringify(data.user)
-    );
+    if (data.user.role !== "seller") {
+      throw new Error("This account is not a seller account.");
+    }
+
+    saveSession(data);
 
     navigate("/seller/dashboard");
   } catch (error) {

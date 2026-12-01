@@ -4,6 +4,23 @@ import { logInteraction } from "../services/interactionService.js";
 import { getApprovedSellerIds } from "../services/productService.js";
 import * as searchService from "../services/searchService.js";
 
+// What a seller may set. Ratings, ownership and the store name are decided by
+// the server.
+const SELLER_FIELDS = [
+  "name", "description", "price", "category", "gender", "image", "colors",
+  "sizes", "available", "stock", "discountType", "discountValue",
+  "outfitCategory", "colorHex", "isNeutralOverride", "style", "pattern",
+  "seasons", "occasions",
+];
+
+const pickSellerFields = (body = {}) =>
+  Object.fromEntries(
+    SELLER_FIELDS.filter((field) => body[field] !== undefined).map((field) => [
+      field,
+      body[field],
+    ])
+  );
+
 // Get all products (optionally filtered by search / category / seller / discounted)
 export const getProducts = async (req, res) => {
   try {
@@ -166,7 +183,7 @@ export const createProduct = async (req, res) => {
     }
 
     const product = await Product.create({
-      ...req.body,
+      ...pickSellerFields(req.body),
       seller: req.user.userId,
       store: seller.storeName,
     });
@@ -216,7 +233,7 @@ export const updateProduct = async (req, res) => {
         _id: req.params.id,
         seller: req.user.userId,
       },
-      req.body,
+      pickSellerFields(req.body),
       {
         new: true,
         runValidators: true,

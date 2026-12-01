@@ -530,3 +530,17 @@
   color: #6b7280;
   font-size: 14px;
 }
+
+/* Phones: menu on top instead of beside the content */
+@media (max-width: 600px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  .admin-sidebar {
+    width: 100%;
+    min-height: 0;
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
+  }
+}

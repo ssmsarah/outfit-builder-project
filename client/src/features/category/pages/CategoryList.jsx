@@ -4,6 +4,8 @@ import dresses from "../../../assets/dresses.jpg";
 import formals from "../../../assets/formals.jpg";
 import tops from "../../../assets/tops.jpg";
 import bottoms from "../../../assets/bottoms.jpg";
+import shoes from "../../../assets/shoes.jpg";
+import accessories from "../../../assets/accessories.jpg";
 import "../../landing/components/CategorySection.css";
 import "../../stores/pages/Stores.css";
 
@@ -12,8 +14,8 @@ const categories = [
   { name: "Formals", value: "formals", image: formals },
   { name: "Tops", value: "tops", image: tops },
   { name: "Bottoms", value: "bottoms", image: bottoms },
-  { name: "Shoes", value: "shoes", image: dresses },
-  { name: "Accessories", value: "accessories", image: formals },
+  { name: "Shoes", value: "shoes", image: shoes },
+  { name: "Accessories", value: "accessories", image: accessories },
 ];
 
 const CategoryList = () => {

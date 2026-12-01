@@ -1,4 +1,6 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
+import InfoPage from "./features/info/pages/InfoPage";
+import RequireSeller from "./routes/RequireSeller";
 
 import LandingPage from "./features/landing/LandingPage";
 import AuthPage from "./features/auth/pages/AuthPage";
@@ -52,7 +54,10 @@ function App() {
 
       <Route path="/seller" element={<SellerLogin />} />
       <Route path="/seller/register" element={<SellerRegister />} />
-      <Route path="/seller/dashboard" element={<SellerDashboard />} />
+      <Route path="/seller/login" element={<Navigate to="/seller" replace />} />
+      <Route element={<RequireSeller />}>
+        <Route path="/seller/dashboard" element={<SellerDashboard />} />
+      </Route>
 
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
@@ -77,6 +82,45 @@ function App() {
   <Route path="/outfit-builder" element={<OutfitBuilder />} />
   <Route path="/saved-outfits" element={<SavedOutfits />} />
 </Route>
+
+      <Route element={<Layout />}>
+        <Route
+          path="/forgot-password"
+          element={
+            <InfoPage title="Forgot your password?">
+              Online password reset isn't available yet. If you shop with a
+              Gmail address, you can sign in with Continue with Google using
+              that same address.
+            </InfoPage>
+          }
+        />
+        {[
+          ["/contact", "Contact Us"],
+          ["/faq", "FAQs"],
+          ["/shipping", "Shipping & Delivery"],
+          ["/returns", "Returns & Refunds"],
+          ["/privacy", "Privacy Policy"],
+          ["/terms", "Terms & Conditions"],
+        ].map(([path, title]) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <InfoPage title={title}>
+                We're still writing this page. Please check back soon.
+              </InfoPage>
+            }
+          />
+        ))}
+        <Route
+          path="*"
+          element={
+            <InfoPage title="Page not found">
+              The page you're looking for doesn't exist or has moved.
+            </InfoPage>
+          }
+        />
+      </Route>
 
     </Routes>
   );

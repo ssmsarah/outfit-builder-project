@@ -1,0 +1,35 @@
+.info-page {
+  min-height: 60vh;
+  padding: 80px 20px;
+  background: #fff8f8;
+  text-align: center;
+}
+
+.info-page h1 {
+  margin-bottom: 16px;
+  color: #d95d81;
+  font-size: 36px;
+}
+
+.info-page-text {
+  max-width: 520px;
+  margin: 0 auto 28px;
+  color: #666666;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.info-page-button {
+  display: inline-block;
+  padding: 11px 26px;
+  border-radius: 999px;
+  background: #d95d81;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.info-page-button:hover {
+  background: #c84e72;
+}

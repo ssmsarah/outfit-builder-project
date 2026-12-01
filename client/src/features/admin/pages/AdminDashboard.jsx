@@ -15,13 +15,13 @@ import {
 } from "lucide-react";
 import api from "../../../api/axios";
 import "./AdminDashboard.css";
+import { clearSession } from "../../../utils/session";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearSession();
     navigate("/admin/login");
   };
 
@@ -176,8 +176,7 @@ const AdminDashboard = () => {
         );
 
         if (error.response?.status === 401 || error.response?.status === 403) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
+          clearSession();
           navigate("/admin/login", { replace: true });
         }
       }

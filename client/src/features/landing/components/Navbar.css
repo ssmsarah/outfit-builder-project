@@ -475,3 +475,73 @@
 .customer-logout-btn svg {
   flex-shrink: 0;
 }
+
+/* =========================================
+   SMALLER SCREENS
+   ========================================= */
+
+@media (max-width: 1200px) {
+  .search-box input {
+    width: 100%;
+  }
+
+  .search-submit-btn {
+    right: 6px;
+  }
+}
+
+/* Search moves to its own row */
+@media (max-width: 960px) {
+  .top-bar {
+    padding: 8px 16px;
+  }
+
+  .navbar {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .search-box {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .customer-actions {
+    flex-wrap: wrap;
+  }
+
+  .menu-bar {
+    flex-wrap: wrap;
+    gap: 0 24px;
+    padding: 0 16px;
+  }
+
+  .menu-bar a {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .logo {
+    width: 40px;
+  }
+
+  .logo-section {
+    gap: 10px;
+  }
+
+  .logo-section h1 {
+    font-size: 20px;
+  }
+
+  .logo-section p,
+  .hello-user {
+    display: none;
+  }
+
+  .menu-bar a {
+    padding: 10px 2px;
+    font-size: 13px;
+  }
+}

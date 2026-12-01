@@ -2,12 +2,19 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import logo from "../../../assets/shopea.png";
-import googleLogo from "../../../assets/google.png";
+import GoogleButton from "../components/GoogleButton";
 import { API_BASE_URL } from "../../../api/axios";
+import { saveSession } from "../../../utils/session";
+import { useCart } from "../../../context/CartContext";
+import { useWishlist } from "../../../context/WishlistContext";
+import { useSavedOutfits } from "../../../context/SavedOutfitsContext";
 import "./Auth.css";
 
 const Signup = () => {
   const navigate = useNavigate();
+  const cart = useCart();
+  const wishlist = useWishlist();
+  const savedOutfits = useSavedOutfits();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -79,21 +86,14 @@ const Signup = () => {
         );
       }
 
-      // Save token if backend sends one
-      if (data.token) {
-        localStorage.setItem("token", data.token);
-      }
+      // Signup successful - the new shopper is signed in straight away
+      saveSession(data);
 
-      // Save user information
-      if (data.user) {
-        localStorage.setItem(
-          "user",
-          JSON.stringify(data.user)
-        );
-      }
+      cart?.refresh();
+      wishlist?.refresh();
+      savedOutfits?.refresh();
 
-      // Signup successful
-      navigate("/");
+      navigate("/home");
     } catch (err) {
       setError(
         err.message || "Something went wrong. Please try again."
@@ -434,20 +434,7 @@ const Signup = () => {
 
             {/* GOOGLE */}
 
-            <button
-              type="button"
-              className="google-button"
-            >
-              <img
-                src={googleLogo}
-                alt="Google"
-                className="google-logo"
-              />
-
-              <span>
-                Continue with Google
-              </span>
-            </button>
+            <GoogleButton onError={setError} />
 
             {/* LOGIN */}
 

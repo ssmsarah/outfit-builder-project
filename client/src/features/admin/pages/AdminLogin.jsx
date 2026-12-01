@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../../api/axios";
+import { saveSession } from "../../../utils/session";
 import "./AdminLogin.css";
 
 const AdminLogin = () => {
@@ -45,8 +46,7 @@ const AdminLogin = () => {
       }
 
       // Save admin authentication
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      saveSession(data);
 
       // For now, we'll go to dashboard
       navigate("/admin/dashboard");

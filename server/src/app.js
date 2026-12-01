@@ -17,6 +17,7 @@ import uploadRoutes from "./routes/uploadRoutes.js";
 import outfitRecommendationRoutes from "./routes/outfitRecommendationRoutes.js";
 import interactionRoutes from "./routes/interactionRoutes.js";
 import itemSearchRoutes from "./routes/itemSearchRoutes.js";
+import { getUploadedImage } from "./controllers/uploadController.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -25,19 +26,30 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Used locally. Vercel ignores express.static and serves public/** itself.
-app.use("/uploads", express.static(path.join(__dirname, "..", "public", "uploads")));
+// Older images that ship with the code. Used locally; Vercel ignores
+// express.static and serves public/** itself.
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "..", "public", "uploads"), {
+    setHeaders: (res) => res.set("X-Content-Type-Options", "nosniff"),
+  })
+);
 
 // Vercel may load this file without running index.js, so make sure the
-// database is connected before any API route runs.
-app.use("/api", async (req, res, next) => {
+// database is connected before any route that needs it runs.
+const requireDatabase = async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) await connectDB();
     next();
   } catch {
     res.status(500).json({ message: "Database unavailable" });
   }
-});
+};
+
+app.use("/api", requireDatabase);
+
+// Images uploaded by sellers
+app.get("/uploads/:filename", requireDatabase, getUploadedImage);
 
 app.use("/api/products", productRoutes);
 app.use("/api/auth", authRoutes);

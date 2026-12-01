@@ -4,6 +4,21 @@ import Product from "../models/Product.js";
 import User from "../models/User.js";
 import { logInteraction } from "../services/interactionService.js";
 
+class OrderError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// Gives back stock taken for an order that could not be completed
+const releaseStock = (reserved) =>
+  Promise.all(
+    reserved.map(({ productId, quantity }) =>
+      Product.updateOne({ _id: productId }, { $inc: { stock: quantity } })
+    )
+  );
+
 // Place an order (from cart or a direct buy-now item)
 export const placeOrder = async (req, res) => {
   try {
@@ -24,48 +39,80 @@ export const placeOrder = async (req, res) => {
       });
     }
 
-    const orderItems = [];
-    let totalAmount = 0;
+    // Check every line before touching any stock
+    const lines = items.map((item) => ({
+      productId: item?.productId,
+      quantity: Number(item?.quantity ?? 1),
+    }));
 
-    for (const { productId, quantity } of items) {
-      const qty = Number(quantity) || 1;
-
-      const product = await Product.findById(productId);
-
-      if (!product) {
-        return res.status(404).json({
-          message: `Product not found`,
-        });
+    for (const { productId, quantity } of lines) {
+      if (!mongoose.isValidObjectId(productId)) {
+        return res.status(404).json({ message: "Product not found" });
       }
 
-      if (product.stock < qty) {
+      if (!Number.isInteger(quantity) || quantity < 1) {
         return res.status(400).json({
-          message: `Not enough stock for "${product.name}". Only ${product.stock} left.`,
+          message: "Quantity must be a whole number of at least 1",
         });
       }
-
-      product.stock -= qty;
-      await product.save();
-
-      const unitPrice = product.finalPrice;
-
-      orderItems.push({
-        product: product._id,
-        seller: product.seller,
-        quantity: qty,
-        price: unitPrice,
-        status: "pending",
-      });
-
-      totalAmount += unitPrice * qty;
     }
 
-    const order = await Order.create({
-      customer: req.user.userId,
-      items: orderItems,
-      totalAmount,
-      shippingAddress,
-    });
+    const reserved = [];
+    const orderItems = [];
+    let totalAmount = 0;
+    let order;
+
+    try {
+      for (const { productId, quantity } of lines) {
+        // Checks and takes the stock in one step, so two shoppers cannot
+        // both buy the last item.
+        const product = await Product.findOneAndUpdate(
+          { _id: productId, stock: { $gte: quantity } },
+          { $inc: { stock: -quantity } },
+          { new: true }
+        );
+
+        if (!product) {
+          const existing = await Product.findById(productId);
+
+          throw existing
+            ? new OrderError(
+                400,
+                `Not enough stock for "${existing.name}". Only ${existing.stock} left.`
+              )
+            : new OrderError(404, "Product not found");
+        }
+
+        reserved.push({ productId, quantity });
+
+        const unitPrice = product.finalPrice;
+
+        orderItems.push({
+          product: product._id,
+          seller: product.seller,
+          quantity,
+          price: unitPrice,
+          status: "pending",
+        });
+
+        totalAmount += unitPrice * quantity;
+      }
+
+      order = await Order.create({
+        customer: req.user.userId,
+        items: orderItems,
+        totalAmount,
+        shippingAddress,
+      });
+    } catch (error) {
+      await releaseStock(reserved);
+
+      if (error instanceof OrderError) {
+        return res.status(error.status).json({ message: error.message });
+      }
+
+      throw error;
+    }
 
     // One purchase interaction per distinct item in the order (not scaled
     // by quantity - see Decision Log T3.1).

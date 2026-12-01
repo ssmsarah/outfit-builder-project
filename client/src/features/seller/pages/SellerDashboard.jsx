@@ -15,6 +15,7 @@ import {
 import { getImageUrl, handleImageError } from "../../../utils/getImageUrl";
 
 import logo from "../../../assets/shopea.png";
+import { clearSession } from "../../../utils/session";
 import api from "../../../api/axios";
 import ProductForm from "../components/ProductForm";
 import "./SellerDashboard.css";
@@ -30,8 +31,7 @@ const SellerDashboard = () => {
   const [productView, setProductView] = useState(null);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearSession();
     navigate("/seller");
   };
   const [verificationStatus, setVerificationStatus] = useState("Pending");
@@ -55,6 +55,9 @@ const SellerDashboard = () => {
     confirmPassword: "",
   });
 
+  // The last saved details, restored when editing is cancelled
+  const [savedProfile, setSavedProfile] = useState({});
+
   const handleProfileChange = (e) => {
   setProfileData({
     ...profileData,
@@ -62,16 +65,66 @@ const SellerDashboard = () => {
   });
 };
 
-const handleSaveProfile = () => {
-  setIsEditingProfile(false);
-  alert("Profile updated successfully!");
+const showProfile = (user) => {
+  const details = {
+    storeName: user.storeName || "",
+    sellerName: user.name || "",
+    email: user.email || "",
+    phone: user.phone || "",
+    address: user.address || "",
+    panVat: user.panVat || "",
+  };
+  const status = user.sellerStatus || "pending";
+
+  setSavedProfile(details);
+  setProfileData(details);
+  setStoreName(details.storeName);
+  setVerificationStatus(status.charAt(0).toUpperCase() + status.slice(1));
+};
+
+useEffect(() => {
+  const fetchProfile = async () => {
+    try {
+      const { data } = await api.get("/auth/me");
+      showProfile(data.user);
+    } catch (err) {
+      // An expired login sends the seller back to the login page
+      if (err.response?.status === 401) {
+        handleLogout();
+        return;
+      }
+      console.error("Profile error:", err);
+    }
+  };
+
+  fetchProfile();
+}, []);
+
+const handleSaveProfile = async () => {
+  try {
+    const { data } = await api.patch("/auth/me", {
+      name: profileData.sellerName,
+      storeName: profileData.storeName,
+      phone: profileData.phone,
+      address: profileData.address,
+    });
+
+    showProfile(data.user);
+    localStorage.setItem("user", JSON.stringify(data.user));
+    setIsEditingProfile(false);
+    alert("Profile updated successfully!");
+  } catch (err) {
+    // Stay in edit mode so nothing typed is lost
+    alert(err.response?.data?.message || "Failed to update your profile");
+  }
 };
 
 const handleCancelProfile = () => {
+  setProfileData(savedProfile);
   setIsEditingProfile(false);
 };
 
-const handleChangePassword = () => {
+const handleChangePassword = async () => {
   if (
     !passwordData.currentPassword ||
     !passwordData.newPassword ||
@@ -91,13 +144,22 @@ const handleChangePassword = () => {
     return;
   }
 
-  alert("Password changed successfully!");
+  try {
+    await api.put("/auth/password", {
+      currentPassword: passwordData.currentPassword,
+      newPassword: passwordData.newPassword,
+    });
 
-  setPasswordData({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
+    alert("Password changed successfully!");
+
+    setPasswordData({
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    });
+  } catch (err) {
+    alert(err.response?.data?.message || "Failed to change password");
+  }
 };
 
 
@@ -204,31 +266,6 @@ const handleChangePassword = () => {
   useEffect(() => {
     fetchMyProducts();
   }, []);
-
-  useEffect(() => {
-  const fetchMyStore = async () => {
-    try {
-      const storedUser = JSON.parse(
-        localStorage.getItem("user")
-      );
-
-      if (!storedUser?._id) {
-        console.error("Seller ID not found");
-        return;
-      }
-
-      const { data } = await api.get(
-        `/stores/${storedUser._id}`
-      );
-
-      setStoreName(data.storeName);
-    } catch (error) {
-      console.error("Failed to fetch store:", error);
-    }
-  };
-
-  fetchMyStore();
-}, []);
 
   const handleProductFormSuccess = () => {
     setProductView(null);

@@ -257,20 +257,21 @@ const OutfitBuilder = () => {
 
   const [loading, setLoading] = useState(true);
 
-  const [topMode, setTopMode] = useState("tops");
-  const [topFilter, setTopFilter] = useState("all");
+  // What the user starts building from: "tops", "bottoms" or "dresses"
+  const [startWith, setStartWith] = useState("tops");
+  const [startFilter, setStartFilter] = useState("all");
   const [selectedTop, setSelectedTop] = useState(null);
   const [isDressSelected, setIsDressSelected] = useState(false);
-  const [bottomGender, setBottomGender] = useState("all");
-  const [bottomType, setBottomType] = useState(null);
+  const [matchGender, setMatchGender] = useState("all");
+  const [matchType, setMatchType] = useState(null);
   const [selectedBottom, setSelectedBottom] = useState(null);
   const [selectedShoes, setSelectedShoes] = useState(null);
   const [selectedAccessories, setSelectedAccessories] = useState([]);
   const [completingLook, setCompletingLook] = useState(false);
 
   const sectionRefs = {
-    top: useRef(null),
-    bottom: useRef(null),
+    start: useRef(null),
+    match: useRef(null),
     shoes: useRef(null),
     accessories: useRef(null),
   };
@@ -329,61 +330,76 @@ const OutfitBuilder = () => {
     [products.dresses]
   );
 
-  const topFilters = useMemo(() => {
+  const startsWithBottom = startWith === "bottoms";
+  const startGroup = startsWithBottom ? "bottoms" : "tops";
+  const startItems = startsWithBottom ? products.bottoms : wearableTops;
+
+  const startFilters = useMemo(() => {
     const present = new Set(
-      wearableTops.map((product) => getSubtype(product, "tops").key)
+      startItems.map((product) => getSubtype(product, startGroup).key)
     );
 
-    const filters = SUBTYPES.tops.map(({ key, label }) => ({ key, label }));
+    const filters = SUBTYPES[startGroup].map(({ key, label }) => ({ key, label }));
 
     if (present.has(OTHER_SUBTYPE.key)) {
       filters.push(OTHER_SUBTYPE);
     }
 
     return filters;
-  }, [wearableTops]);
+  }, [startItems, startGroup]);
 
-  const visibleTops = useMemo(
+  const visibleStartItems = useMemo(
     () =>
-      topFilter === "all"
-        ? wearableTops
-        : wearableTops.filter(
-            (product) => getSubtype(product, "tops").key === topFilter
+      startFilter === "all"
+        ? startItems
+        : startItems.filter(
+            (product) => getSubtype(product, startGroup).key === startFilter
           ),
-    [wearableTops, topFilter]
+    [startItems, startGroup, startFilter]
   );
 
   /*
    * -------------------------------------------------------
-   * STEP 2 - BOTTOMS (scored against the top)
+   * STEP 2 - MATCHING BOTTOMS OR TOPS
    * -------------------------------------------------------
-   * Dresses are a complete outfit on their own, so this step is skipped
-   * when a dress is selected. minScore: 0 means every bottom that matches
-   * the gender filter is shown - the score only decides sort order/badge,
-   * it never hides an item.
+   * Starting from a top suggests bottoms, and starting from a bottom
+   * suggests tops. Dresses are a complete outfit on their own, so this step
+   * is skipped for them. minScore: 0 means every item that matches the
+   * gender filter is shown - the score only decides sort order/badge, it
+   * never hides an item.
    */
-  const genderFilteredBottoms = useMemo(
-    () => products.bottoms.filter((product) => matchesGender(product, bottomGender)),
-    [products.bottoms, bottomGender]
+  const startPiece = startsWithBottom ? selectedBottom : selectedTop;
+  const matchedPiece = startsWithBottom ? selectedTop : selectedBottom;
+  const matchGroup = startsWithBottom ? "tops" : "bottoms";
+  const matchNoun = startsWithBottom ? "top" : "bottom";
+  const startNoun = startsWithBottom ? "bottom" : "top";
+
+  const matchCandidates = useMemo(
+    () =>
+      (startsWithBottom ? wearableTops : products.bottoms).filter((product) =>
+        matchesGender(product, matchGender)
+      ),
+    [startsWithBottom, wearableTops, products.bottoms, matchGender]
   );
 
-  const bottomGroups = useMemo(() => {
-    if (!selectedTop || isDressSelected) return [];
+  const matchGroups = useMemo(() => {
+    if (!startPiece || isDressSelected) return [];
     return groupBySubtype(
-      rankCandidates(genderFilteredBottoms, [selectedTop], 0),
-      "bottoms"
+      rankCandidates(matchCandidates, [startPiece], 0),
+      matchGroup
     );
-  }, [genderFilteredBottoms, selectedTop, isDressSelected]);
+  }, [matchCandidates, startPiece, isDressSelected, matchGroup]);
 
-  const activeBottomGroup =
-    bottomGroups.find((group) => group.key === bottomType) || bottomGroups[0];
+  const activeMatchGroup =
+    matchGroups.find((group) => group.key === matchType) || matchGroups[0];
 
   /*
    * -------------------------------------------------------
    * STEP 3 - SHOES (scored against the outfit so far)
    * -------------------------------------------------------
    */
-  const outfitBase = [selectedTop, selectedBottom].filter(Boolean);
+  // In the order picked, so the later pick carries more weight
+  const outfitBase = [startPiece, matchedPiece].filter(Boolean);
   const readyForShoes = isDressSelected ? !!selectedTop : !!selectedTop && !!selectedBottom;
 
   const shoeOptions = useMemo(() => {
@@ -408,51 +424,58 @@ const OutfitBuilder = () => {
    * Changing an earlier step re-ranks every later step, so later
    * selections are cleared to keep the outfit consistent.
    */
-  const clearAfterTop = () => {
-    setBottomType(null);
-    setBottomGender("all");
-    setSelectedBottom(null);
+  const clearAfterPieces = () => {
     setSelectedShoes(null);
     setSelectedAccessories([]);
   };
 
-  const selectTop = (product, fromDresses = false) => {
-    if (selectedTop?._id === product._id) {
-      setSelectedTop(null);
-      setIsDressSelected(false);
+  const clearSelections = () => {
+    setSelectedTop(null);
+    setSelectedBottom(null);
+    setIsDressSelected(false);
+    setMatchType(null);
+    setMatchGender("all");
+    clearAfterPieces();
+  };
+
+  // Step 1: picking (or un-picking) the starting piece resets the rest
+  const selectStartPiece = (product) => {
+    const isSame = startPiece?._id === product._id;
+
+    clearSelections();
+
+    if (isSame) return;
+
+    if (startsWithBottom) {
+      setSelectedBottom(product);
     } else {
       setSelectedTop(product);
-      setIsDressSelected(fromDresses);
-    }
-
-    clearAfterTop();
-  };
-
-  const selectTopMode = (mode) => {
-    setTopMode(mode);
-    setTopFilter("all");
-
-    if (selectedTop) {
-      setSelectedTop(null);
-      setIsDressSelected(false);
-      clearAfterTop();
+      setIsDressSelected(startWith === "dresses");
     }
   };
 
-  const selectBottomType = (key) => {
-    setBottomType(key);
+  const selectStartMode = (mode) => {
+    if (mode === startWith) return;
 
-    if (selectedBottom && getSubtype(selectedBottom, "bottoms").key !== key) {
-      setSelectedBottom(null);
-      setSelectedShoes(null);
-      setSelectedAccessories([]);
+    setStartWith(mode);
+    setStartFilter("all");
+    clearSelections();
+  };
+
+  const setMatchedPiece = startsWithBottom ? setSelectedTop : setSelectedBottom;
+
+  const selectMatchType = (key) => {
+    setMatchType(key);
+
+    if (matchedPiece && getSubtype(matchedPiece, matchGroup).key !== key) {
+      setMatchedPiece(null);
+      clearAfterPieces();
     }
   };
 
-  const selectBottom = (product) => {
-    setSelectedBottom(selectedBottom?._id === product._id ? null : product);
-    setSelectedShoes(null);
-    setSelectedAccessories([]);
+  const selectMatch = (product) => {
+    setMatchedPiece(matchedPiece?._id === product._id ? null : product);
+    clearAfterPieces();
   };
 
   const selectShoes = (product) => {
@@ -484,12 +507,10 @@ const OutfitBuilder = () => {
   };
 
   const resetBuilder = () => {
-    setSelectedTop(null);
-    setIsDressSelected(false);
-    setTopMode("tops");
-    setTopFilter("all");
-    clearAfterTop();
-    sectionRefs.top.current?.scrollIntoView({ behavior: "smooth" });
+    setStartWith("tops");
+    setStartFilter("all");
+    clearSelections();
+    sectionRefs.start.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   const scrollTo = (key) => {
@@ -525,20 +546,21 @@ const OutfitBuilder = () => {
   );
 
   const averageMatch = useMemo(() => {
-    const scored = [selectedBottom, selectedShoes, ...selectedAccessories]
-      .filter(Boolean)
-      .map((item) => item.compatibilityScore || 0);
+    // The starting piece has no score, as there was nothing to match it to
+    const scored = [selectedTop, selectedBottom, selectedShoes, ...selectedAccessories]
+      .filter((item) => item?.compatibilityScore !== undefined)
+      .map((item) => item.compatibilityScore);
 
     if (!scored.length) return null;
 
     return Math.round(
       scored.reduce((sum, value) => sum + value, 0) / scored.length
     );
-  }, [selectedBottom, selectedShoes, selectedAccessories]);
+  }, [selectedTop, selectedBottom, selectedShoes, selectedAccessories]);
 
   const outfitMessage = (() => {
-    if (!selectedTop) return "Pick a top or a full dress to start building your look.";
-    if (!isDressSelected && !selectedBottom) return "Great choice! Now pick a matching bottom.";
+    if (!startPiece) return "Pick a top, a bottom or a full dress to start building your look.";
+    if (!isDressSelected && !matchedPiece) return `Great choice! Now pick a matching ${matchNoun}.`;
     if (!selectedShoes) return "Almost there - choose a pair of shoes.";
     if (averageMatch >= 70) return "A stylish, balanced outfit — just for you!";
     return "A fresh, easy-going outfit — just for you!";
@@ -546,15 +568,21 @@ const OutfitBuilder = () => {
 
   const summaryRows = [
     {
-      key: "top",
+      key: startsWithBottom ? "match" : "start",
+      isTop: true,
       label: isDressSelected ? "Dress" : "Top",
       items: selectedTop ? [selectedTop] : [],
     },
-    { key: "bottom", label: "Bottom", items: selectedBottom ? [selectedBottom] : [] },
+    {
+      key: startsWithBottom ? "start" : "match",
+      isBottom: true,
+      label: "Bottom",
+      items: selectedBottom ? [selectedBottom] : [],
+    },
     { key: "shoes", label: "Shoes", items: selectedShoes ? [selectedShoes] : [] },
     { key: "accessories", label: "Bag", items: selectedBag ? [selectedBag] : [] },
     { key: "accessories", label: "Accessories", items: otherAccessories },
-  ].filter((row) => row.key !== "bottom" || !isDressSelected);
+  ].filter((row) => !row.isBottom || !isDressSelected);
 
   /*
    * -------------------------------------------------------
@@ -635,13 +663,13 @@ const OutfitBuilder = () => {
             <div>
               <h1>Outfit Builder</h1>
               <p>
-                Pick a top (or a full dress), and we'll suggest the best
-                matching bottoms, shoes and accessories for a stylish
+                Start with a top, a bottom or a full dress, and we'll suggest
+                the best matching pieces, shoes and accessories for a stylish
                 complete look!
               </p>
             </div>
 
-            {selectedTop && (
+            {startPiece && (
               <button type="button" className="ob-reset" onClick={resetBuilder}>
                 <RotateCcw size={15} />
                 Start Over
@@ -649,12 +677,14 @@ const OutfitBuilder = () => {
             )}
           </header>
 
-          {/* STEP 1 - TOP / DRESS */}
-          <section className="ob-step" ref={sectionRefs.top}>
+          {/* STEP 1 - TOP / BOTTOM / DRESS */}
+          <section className="ob-step" ref={sectionRefs.start}>
             <StepTitle
               number={1}
               title="Select a"
-              highlight={topMode === "dresses" ? "DRESS" : "TOP"}
+              highlight={
+                startWith === "dresses" ? "DRESS" : startNoun.toUpperCase()
+              }
             />
 
             {loading ? (
@@ -662,38 +692,38 @@ const OutfitBuilder = () => {
             ) : (
               <>
                 <div className="ob-filters">
-                  <button
-                    type="button"
-                    className={topMode === "tops" ? "active" : ""}
-                    onClick={() => selectTopMode("tops")}
-                  >
-                    Tops
-                  </button>
-                  <button
-                    type="button"
-                    className={topMode === "dresses" ? "active" : ""}
-                    onClick={() => selectTopMode("dresses")}
-                  >
-                    Full Dresses
-                  </button>
+                  {[
+                    { key: "tops", label: "Tops" },
+                    { key: "bottoms", label: "Bottoms" },
+                    { key: "dresses", label: "Full Dresses" },
+                  ].map((mode) => (
+                    <button
+                      type="button"
+                      key={mode.key}
+                      className={startWith === mode.key ? "active" : ""}
+                      onClick={() => selectStartMode(mode.key)}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
                 </div>
 
-                {topMode === "tops" && (
+                {startWith !== "dresses" && (
                   <div className="ob-filters">
                     <button
                       type="button"
-                      className={topFilter === "all" ? "active" : ""}
-                      onClick={() => setTopFilter("all")}
+                      className={startFilter === "all" ? "active" : ""}
+                      onClick={() => setStartFilter("all")}
                     >
                       All
                     </button>
 
-                    {topFilters.map((filter) => (
+                    {startFilters.map((filter) => (
                       <button
                         type="button"
                         key={filter.key}
-                        className={topFilter === filter.key ? "active" : ""}
-                        onClick={() => setTopFilter(filter.key)}
+                        className={startFilter === filter.key ? "active" : ""}
+                        onClick={() => setStartFilter(filter.key)}
                       >
                         {filter.label}
                       </button>
@@ -701,21 +731,21 @@ const OutfitBuilder = () => {
                   </div>
                 )}
 
-                {topMode === "tops" ? (
-                  visibleTops.length ? (
+                {startWith !== "dresses" ? (
+                  visibleStartItems.length ? (
                     <div className="ob-grid">
-                      {visibleTops.map((product) => (
+                      {visibleStartItems.map((product) => (
                         <OptionCard
                           key={product._id}
                           image={getImage(product)}
                           label={product.name}
-                          selected={selectedTop?._id === product._id && !isDressSelected}
-                          onClick={() => selectTop(product, false)}
+                          selected={startPiece?._id === product._id}
+                          onClick={() => selectStartPiece(product)}
                         />
                       ))}
                     </div>
                   ) : (
-                    <div className="ob-status">No tops in this style yet.</div>
+                    <div className="ob-status">No {startNoun}s in this style yet.</div>
                   )
                 ) : wearableDresses.length ? (
                   <div className="ob-grid">
@@ -724,8 +754,8 @@ const OutfitBuilder = () => {
                         key={product._id}
                         image={getImage(product)}
                         label={product.name}
-                        selected={selectedTop?._id === product._id && isDressSelected}
-                        onClick={() => selectTop(product, true)}
+                        selected={selectedTop?._id === product._id}
+                        onClick={() => selectStartPiece(product)}
                       />
                     ))}
                   </div>
@@ -733,13 +763,12 @@ const OutfitBuilder = () => {
                   <div className="ob-status">No dresses available yet.</div>
                 )}
 
-                {selectedTop && (
+                {selectedTop && isDressSelected && (
                   <div className="ob-info">
                     <Sparkles size={18} />
                     <p>
-                      {isDressSelected
-                        ? "A dress is a complete outfit on its own - we'll jump straight to shoes."
-                        : "We'll now find compatible bottoms using a rule-based matching system + weighted sum model."}
+                      A dress is a complete outfit on its own - we'll jump
+                      straight to shoes.
                     </p>
                   </div>
                 )}
@@ -747,57 +776,57 @@ const OutfitBuilder = () => {
             )}
           </section>
 
-          {/* STEP 2 - BOTTOMS */}
-          {!isDressSelected && (
+          {/* STEP 2 - MATCHING BOTTOMS OR TOPS */}
+          {startWith !== "dresses" && (
             <section
-              className={`ob-step ${selectedTop ? "" : "locked"}`}
-              ref={sectionRefs.bottom}
+              className={`ob-step ${startPiece ? "" : "locked"}`}
+              ref={sectionRefs.match}
             >
-              <StepTitle number={2} title="Compatible" highlight="BOTTOMS" />
+              <StepTitle
+                number={2}
+                title="Compatible"
+                highlight={matchGroup.toUpperCase()}
+              />
 
-              {!selectedTop ? (
-                <div className="ob-status">Select a top to see matching bottoms.</div>
+              {!startPiece ? (
+                <div className="ob-status">
+                  Select a {startNoun} to see matching {matchGroup}.
+                </div>
               ) : (
                 <>
                   <div className="ob-filters">
-                    <button
-                      type="button"
-                      className={bottomGender === "all" ? "active" : ""}
-                      onClick={() => setBottomGender("all")}
-                    >
-                      All
-                    </button>
-                    <button
-                      type="button"
-                      className={bottomGender === "female" ? "active" : ""}
-                      onClick={() => setBottomGender("female")}
-                    >
-                      Women
-                    </button>
-                    <button
-                      type="button"
-                      className={bottomGender === "male" ? "active" : ""}
-                      onClick={() => setBottomGender("male")}
-                    >
-                      Men
-                    </button>
+                    {[
+                      { key: "all", label: "All" },
+                      { key: "female", label: "Women" },
+                      { key: "male", label: "Men" },
+                    ].map((gender) => (
+                      <button
+                        type="button"
+                        key={gender.key}
+                        className={matchGender === gender.key ? "active" : ""}
+                        onClick={() => setMatchGender(gender.key)}
+                      >
+                        {gender.label}
+                      </button>
+                    ))}
                   </div>
 
-                  {!bottomGroups.length ? (
+                  {!matchGroups.length ? (
                     <div className="ob-status">
-                      No bottoms found for this filter. Try another category or top.
+                      No {matchGroup} found for this filter. Try another filter
+                      or {startNoun}.
                     </div>
                   ) : (
                     <>
                       <div className="ob-grid">
-                        {bottomGroups.map((group) => (
+                        {matchGroups.map((group) => (
                           <OptionCard
                             key={group.key}
                             image={getImage(group.items[0])}
                             label={group.label}
                             badge={`${group.items[0].compatibilityScore}%`}
-                            selected={activeBottomGroup?.key === group.key}
-                            onClick={() => selectBottomType(group.key)}
+                            selected={activeMatchGroup?.key === group.key}
+                            onClick={() => selectMatchType(group.key)}
                           />
                         ))}
                       </div>
@@ -807,17 +836,19 @@ const OutfitBuilder = () => {
                       </div>
 
                       <div className="ob-subpanel">
-                        <h3>Select a bottom ({activeBottomGroup.items.length} available)</h3>
+                        <h3>
+                          Select a {matchNoun} ({activeMatchGroup.items.length} available)
+                        </h3>
 
                         <Carousel>
-                          {activeBottomGroup.items.map((product) => (
+                          {activeMatchGroup.items.map((product) => (
                             <OptionCard
                               key={product._id}
                               image={getImage(product)}
                               label={product.name}
                               badge={`${product.compatibilityScore}%`}
-                              selected={selectedBottom?._id === product._id}
-                              onClick={() => selectBottom(product)}
+                              selected={matchedPiece?._id === product._id}
+                              onClick={() => selectMatch(product)}
                               compact
                             />
                           ))}
@@ -841,7 +872,7 @@ const OutfitBuilder = () => {
               <div className="ob-status">
                 {isDressSelected
                   ? "Select a dress to see matching shoes."
-                  : "Select a bottom to see matching shoes."}
+                  : `Select a ${startNoun} and a ${matchNoun} to see matching shoes.`}
               </div>
             ) : !shoeOptions.length ? (
               <div className="ob-status">No compatible shoes found for this look.</div>
@@ -981,7 +1012,7 @@ const OutfitBuilder = () => {
             </p>
           </div>
 
-          {selectedTop && (
+          {startPiece && (
             <>
               <div className="ob-total">
                 <span>Estimated Total</span>
@@ -1001,7 +1032,9 @@ const OutfitBuilder = () => {
                     ? "Complete Look"
                     : isDressSelected
                       ? "Pick shoes to finish"
-                      : "Pick a bottom & shoes to finish"}
+                      : matchedPiece
+                        ? "Pick shoes to finish"
+                        : `Pick a ${matchNoun} & shoes to finish`}
               </button>
 
               {readyForShoes && selectedShoes && (

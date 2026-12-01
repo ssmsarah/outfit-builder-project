@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import logo from "../../../assets/shopea.png";
-import googleLogo from "../../../assets/google.png";
+import GoogleButton from "../components/GoogleButton";
 import { useCart } from "../../../context/CartContext";
 import { useWishlist } from "../../../context/WishlistContext";
 import { API_BASE_URL } from "../../../api/axios";
+import { saveSession } from "../../../utils/session";
 import "./Auth.css";
 
 const Login = () => {
@@ -19,6 +20,7 @@ const Login = () => {
     password: "",
   });
 
+  const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -53,16 +55,7 @@ const Login = () => {
         throw new Error(data.message || "Login failed");
       }
 
-      if (data.token) {
-        localStorage.setItem("token", data.token);
-      }
-
-      if (data.user) {
-        localStorage.setItem(
-          "user",
-          JSON.stringify(data.user)
-        );
-      }
+      saveSession(data, remember);
 
       cart?.refresh();
       wishlist?.refresh();
@@ -278,6 +271,8 @@ const Login = () => {
 
                   <input
                     type="checkbox"
+                    checked={remember}
+                    onChange={(e) => setRemember(e.target.checked)}
                   />
 
                   Remember me
@@ -336,18 +331,7 @@ const Login = () => {
 
             {/* GOOGLE */}
 
-             <button
-              type="button"
-              className="google-button"
-            >
-              <img
-                src={googleLogo}
-                alt="Google"
-                className="google-logo"
-              />
-            
-              <span>Continue with Google</span>
-            </button>
+            <GoogleButton onError={setError} />
 
 
             {/* SIGNUP */}
