@@ -2,8 +2,13 @@ const RAW_API_URL = import.meta.env.VITE_API_URL || "http://localhost:5001/api";
 
 export const ASSET_BASE_URL = RAW_API_URL.replace(/\/api\/?$/, "");
 
-export const getImageUrl = (path) => {
-  if (!path) return path;
+// Some products were saved with the address of a developer's own computer,
+// which no other visitor can reach. Only the path after it is useful.
+const LOCAL_UPLOAD = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?=\/uploads\/)/i;
+
+export const getImageUrl = (url) => {
+  if (!url) return url;
+  const path = url.replace(LOCAL_UPLOAD, "");
   if (/^(https?:|blob:|data:)/i.test(path)) return path;
   return `${ASSET_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 };
