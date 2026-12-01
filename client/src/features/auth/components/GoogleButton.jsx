@@ -1,13 +1,12 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import googleLogo from "../../../assets/google.png";
 import { useCart } from "../../../context/CartContext";
 import { useWishlist } from "../../../context/WishlistContext";
 import { useSavedOutfits } from "../../../context/SavedOutfitsContext";
 import { API_BASE_URL } from "../../../api/axios";
 import { saveSession } from "../../../utils/session";
+import { GOOGLE_CLIENT_ID } from "../../../config/google";
 
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const SCRIPT_SRC = "https://accounts.google.com/gsi/client";
 
 let scriptPromise;
@@ -70,8 +69,6 @@ const GoogleButton = ({ onError }) => {
   };
 
   useEffect(() => {
-    if (!CLIENT_ID) return;
-
     let cancelled = false;
 
     loadGoogleScript()
@@ -80,7 +77,7 @@ const GoogleButton = ({ onError }) => {
         if (cancelled || !container) return;
 
         window.google.accounts.id.initialize({
-          client_id: CLIENT_ID,
+          client_id: GOOGLE_CLIENT_ID,
           callback: (result) => handlerRef.current(result),
         });
 
@@ -100,22 +97,6 @@ const GoogleButton = ({ onError }) => {
       cancelled = true;
     };
   }, [onError]);
-
-  // Without a client ID Google cannot draw its button, so explain why.
-  if (!CLIENT_ID) {
-    return (
-      <button
-        type="button"
-        className="google-button"
-        onClick={() =>
-          onError("Google sign-in is not set up yet (missing client ID).")
-        }
-      >
-        <img src={googleLogo} alt="" className="google-logo" />
-        <span>Continue with Google</span>
-      </button>
-    );
-  }
 
   return <div ref={containerRef} className="google-signin" />;
 };

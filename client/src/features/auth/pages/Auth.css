@@ -612,48 +612,6 @@
 
 
 /* =========================================
-   GOOGLE BUTTON
-========================================= */
-
-.google-button {
-  width: 100%;
-  height: 47px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-
-  border: 1px solid #e3d9dc;
-  border-radius: 11px;
-
-  background: white;
-
-  color: #56454c;
-
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-
-  cursor: pointer;
-
-  transition: all 0.2s ease;
-}
-
-.google-button:hover {
-  border-color: #e46e8a;
-  background: #fffafb;
-}
-
-.google-logo {
-  width: 18px;
-  height: 18px;
-
-  object-fit: contain;
-}
-
-
-/* =========================================
    SWITCH LOGIN / SIGNUP
 ========================================= */
 

@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { verifyGoogleToken } from "../services/googleAuthService.js";
+import { getGoogleClientId } from "../config/google.js";
 
 // The user fields that are safe to send to the browser
 export const toUserResponse = (user) => ({
@@ -185,14 +186,6 @@ export const login = async (req, res) => {
 
 export const googleLogin = async (req, res) => {
   try {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-
-    if (!clientId) {
-      return res.status(503).json({
-        message: "Google sign-in is not configured on the server",
-      });
-    }
-
     const { credential } = req.body;
 
     if (!credential) {
@@ -201,7 +194,7 @@ export const googleLogin = async (req, res) => {
       });
     }
 
-    const profile = await verifyGoogleToken(credential, clientId);
+    const profile = await verifyGoogleToken(credential, getGoogleClientId());
 
     if (!profile?.sub || !profile.email || profile.email_verified !== true) {
       return res.status(401).json({

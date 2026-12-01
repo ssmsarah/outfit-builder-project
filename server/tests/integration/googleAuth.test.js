@@ -5,6 +5,7 @@ import { generateKeyPairSync } from "crypto";
 import app from "../../src/app.js";
 import { connectTestDb, disconnectTestDb, clearTestDb } from "../setup/memoryDb.js";
 import User from "../../src/models/User.js";
+import { getGoogleClientId } from "../../src/config/google.js";
 
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
 
@@ -105,11 +106,19 @@ describe("POST /api/auth/google - integration", () => {
     expect(await User.countDocuments()).toBe(0);
   });
 
-  it("400 without a credential, 503 without server configuration", async () => {
+  it("400: requires a credential", async () => {
     expect((await signIn(undefined)).status).toBe(400);
+  });
 
+  it("falls back to the built-in client ID when none is configured", async () => {
     delete process.env.GOOGLE_CLIENT_ID;
-    expect((await signIn(idToken())).status).toBe(503);
+
+    // A token issued for another app is still refused
+    const other = await signIn(idToken());
+    const ours = await signIn(idToken({}, { audience: getGoogleClientId() }));
     process.env.GOOGLE_CLIENT_ID = CLIENT_ID;
+
+    expect(other.status).toBe(401);
+    expect(ours.status).toBe(200);
   });
 });
