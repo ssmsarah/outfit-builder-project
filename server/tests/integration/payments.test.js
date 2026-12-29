@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
@@ -237,6 +237,48 @@ describe("online payments (eSewa and Khalti) - integration", () => {
 
       expect(res.body.paid).toBe(false);
       expect((await Order.findById(id)).paymentStatus).toBe("pending");
+    });
+  });
+
+
+  describe("local eSewa simulator (development only)", () => {
+    const formPost = (fields) =>
+      request(app).post("/api/dev/esewa-mock/form").type("form").send(fields);
+
+    afterEach(() => {
+      delete process.env.ESEWA_MOCK;
+      process.env.NODE_ENV = "test";
+    });
+
+    it("does not exist unless switched on", async () => {
+      expect((await formPost({})).status).toBe(404);
+    });
+
+    it("never works in production, even when switched on", async () => {
+      process.env.ESEWA_MOCK = "true";
+      process.env.NODE_ENV = "production";
+      expect((await formPost({})).status).toBe(404);
+    });
+
+    it("rejects a badly signed form", async () => {
+      process.env.ESEWA_MOCK = "true";
+      const res = await formPost({ total_amount: "2100", signature: "nope", signed_field_names: "total_amount" });
+      expect(res.text).toContain("Invalid signature");
+    });
+
+    it("lets a shopper pay for an order end to end", async () => {
+      process.env.ESEWA_MOCK = "true";
+      const placed = await order("esewa");
+      const start = await request(app).post("/api/payments/esewa/initiate").set(bearer(shopper)).send({ orderId: placed.body._id });
+      expect(start.body.url).toContain("/api/dev/esewa-mock/form");
+
+      const page = await formPost(start.body.fields);
+      const link = page.text.match(/href="([^"]*\?data=[^"]+)"/)[1];
+      const data = decodeURIComponent(link.split("?data=")[1]);
+
+      const verified = await request(app).post("/api/payments/verify").set(bearer(shopper)).send({ orderId: placed.body._id, data });
+      expect(verified.body.paid).toBe(true);
+      expect((await Order.findById(placed.body._id)).paymentStatus).toBe("paid");
     });
   });
 
