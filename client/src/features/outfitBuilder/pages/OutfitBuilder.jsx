@@ -211,6 +211,16 @@ const rankCandidates = (candidates, chosenItems, minScore = MATCH_THRESHOLD) =>
     .filter((product) => product.compatibilityScore >= minScore)
     .sort((a, b) => b.compatibilityScore - a.compatibilityScore);
 
+/*
+ * Shoes and accessories keep to the curated list (score >= threshold), but if
+ * nothing passes we still show everything available, best match first, so the
+ * shopper is never stuck on an empty step and can always finish a look.
+ */
+const rankWithFallback = (candidates, chosenItems) => {
+  const curated = rankCandidates(candidates, chosenItems);
+  return curated.length ? curated : rankCandidates(candidates, chosenItems, 0);
+};
+
 const matchesGender = (product, gender) =>
   gender === "all" || !product.gender || product.gender === "unisex" || product.gender === gender;
 
@@ -277,14 +287,22 @@ const OutfitBuilder = () => {
   };
 
   useEffect(() => {
+    // The server can be slow to wake up, so retry a failed request a couple
+    // of times before giving up (otherwise a whole step would stay empty).
     const fetchCategory = async (endpoint) => {
-      try {
-        const { data } = await api.get(`/products/category/${endpoint}`);
-        return Array.isArray(data) ? data : [];
-      } catch (error) {
-        console.error(`Failed to load ${endpoint}:`, error);
-        return [];
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const { data } = await api.get(`/products/category/${endpoint}`);
+          return Array.isArray(data) ? data : [];
+        } catch (error) {
+          if (attempt === 2) {
+            console.error(`Failed to load ${endpoint}:`, error);
+            return [];
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+        }
       }
+      return [];
     };
 
     const fetchProducts = async () => {
@@ -404,7 +422,7 @@ const OutfitBuilder = () => {
 
   const shoeOptions = useMemo(() => {
     if (!readyForShoes) return [];
-    return rankCandidates(products.shoes, outfitBase);
+    return rankWithFallback(products.shoes, outfitBase);
   }, [products.shoes, readyForShoes, selectedTop, selectedBottom]);
 
   /*
@@ -414,7 +432,7 @@ const OutfitBuilder = () => {
    */
   const accessoryOptions = useMemo(() => {
     if (!readyForShoes || !selectedShoes) return [];
-    return rankCandidates(products.accessories, [...outfitBase, selectedShoes]);
+    return rankWithFallback(products.accessories, [...outfitBase, selectedShoes]);
   }, [products.accessories, readyForShoes, selectedShoes, selectedTop, selectedBottom]);
 
   /*
@@ -678,15 +696,7 @@ const OutfitBuilder = () => {
         <div className="ob-main">
           <header className="ob-header">
             <div>
-              <span className="ob-eyebrow">
-                <Sparkles size={14} /> Style it your way
-              </span>
               <h1>Outfit Builder</h1>
-              <p>
-                Start with a top, a bottom or a full dress, and we'll suggest
-                the best matching pieces, shoes and accessories for a stylish
-                complete look!
-              </p>
             </div>
 
             {startPiece && (
