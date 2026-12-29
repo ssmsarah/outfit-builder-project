@@ -63,7 +63,13 @@ const OrderConfirmation = () => {
             </div>
             <div>
               <span>Payment</span>
-              <strong>Cash on Delivery</strong>
+              <strong>
+                {{ esewa: "eSewa", khalti: "Khalti" }[order.paymentMethod]
+                  ? `${{ esewa: "eSewa", khalti: "Khalti" }[order.paymentMethod]}${
+                      order.paymentStatus === "paid" ? " (paid)" : ""
+                    }`
+                  : "Cash on Delivery"}
+              </strong>
             </div>
           </div>
         )}

@@ -75,6 +75,20 @@ const orderSchema = new mongoose.Schema(
       enum: ["pending", "paid", "failed", "refunded"],
       default: "pending",
     },
+
+    paymentMethod: {
+      type: String,
+      enum: ["cod", "esewa", "khalti"],
+      default: "cod",
+    },
+
+    // Gateway references, used to verify and reconcile online payments
+    payment: {
+      esewaUuid: String,
+      khaltiPidx: String,
+      transactionId: String,
+      paidAt: Date,
+    },
   },
   {
     timestamps: true,

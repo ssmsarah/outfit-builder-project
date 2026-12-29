@@ -20,6 +20,8 @@ import NewArrivalsPage from "./features/landing/pages/NewArrivalsPage";
 import SearchResults from "./features/search/pages/SearchResults";
 import Cart from "./features/cart/pages/Cart";
 import Wishlist from "./features/wishlist/pages/Wishlist";
+import PaymentReturn from "./features/payment/pages/PaymentReturn";
+import { ContactPage, FaqPage, ShippingPage, ReturnsPage, PrivacyPage, TermsPage } from "./features/info/pages/HelpPages";
 import Checkout from "./features/checkout/pages/Checkout";
 import OrderConfirmation from "./features/orders/pages/OrderConfirmation";
 import MyOrders from "./features/orders/pages/MyOrders";
@@ -50,6 +52,10 @@ function App() {
           element={<OrderConfirmation />}
         />
         <Route path="/my-orders" element={<MyOrders />} />
+
+        {/* Where eSewa and Khalti send shoppers back to */}
+        <Route path="/payment/esewa/:orderId/:result" element={<PaymentReturn gateway="esewa" />} />
+        <Route path="/payment/khalti/:orderId" element={<PaymentReturn gateway="khalti" />} />
       </Route>
 
       <Route path="/seller" element={<SellerLogin />} />
@@ -94,24 +100,12 @@ function App() {
             </InfoPage>
           }
         />
-        {[
-          ["/contact", "Contact Us"],
-          ["/faq", "FAQs"],
-          ["/shipping", "Shipping & Delivery"],
-          ["/returns", "Returns & Refunds"],
-          ["/privacy", "Privacy Policy"],
-          ["/terms", "Terms & Conditions"],
-        ].map(([path, title]) => (
-          <Route
-            key={path}
-            path={path}
-            element={
-              <InfoPage title={title}>
-                We're still writing this page. Please check back soon.
-              </InfoPage>
-            }
-          />
-        ))}
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/faq" element={<FaqPage />} />
+        <Route path="/shipping" element={<ShippingPage />} />
+        <Route path="/returns" element={<ReturnsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route
           path="*"
           element={

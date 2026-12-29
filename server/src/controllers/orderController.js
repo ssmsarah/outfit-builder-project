@@ -3,6 +3,9 @@ import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import User from "../models/User.js";
 import { logInteraction } from "../services/interactionService.js";
+import { releaseStock } from "../services/orderLifecycle.js";
+import { expireUnpaidOrders } from "../services/paymentService.js";
+import { getEsewaConfig, getKhaltiConfig, ONLINE_METHODS } from "../config/payments.js";
 
 class OrderError extends Error {
   constructor(status, message) {
@@ -11,18 +14,22 @@ class OrderError extends Error {
   }
 }
 
-// Gives back stock taken for an order that could not be completed
-const releaseStock = (reserved) =>
-  Promise.all(
-    reserved.map(({ productId, quantity }) =>
-      Product.updateOne({ _id: productId }, { $inc: { stock: quantity } })
-    )
-  );
-
 // Place an order (from cart or a direct buy-now item)
 export const placeOrder = async (req, res) => {
   try {
     const { items, shippingAddress } = req.body;
+    const paymentMethod = req.body.paymentMethod || "cod";
+
+    const available = { cod: true, esewa: getEsewaConfig().enabled, khalti: getKhaltiConfig().enabled };
+
+    if (!available[paymentMethod]) {
+      return res.status(400).json({ message: "That payment method is not available" });
+    }
+
+    const online = ONLINE_METHODS.includes(paymentMethod);
+
+    // Frees up stock held by online orders that were never paid
+    await expireUnpaidOrders();
 
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: "No items to order" });
@@ -103,6 +110,7 @@ export const placeOrder = async (req, res) => {
         items: orderItems,
         totalAmount,
         shippingAddress,
+        paymentMethod,
       });
     } catch (error) {
       await releaseStock(reserved);
@@ -122,12 +130,15 @@ export const placeOrder = async (req, res) => {
       )
     );
 
-    // Remove any ordered products from the customer's cart
-    const orderedProductIds = items.map((item) => item.productId);
+    // Remove any ordered products from the customer's cart. For online
+    // payment this waits until the money has really arrived.
+    if (!online) {
+      const orderedProductIds = items.map((item) => item.productId);
 
-    await User.findByIdAndUpdate(req.user.userId, {
-      $pull: { cart: { product: { $in: orderedProductIds } } },
-    });
+      await User.findByIdAndUpdate(req.user.userId, {
+        $pull: { cart: { product: { $in: orderedProductIds } } },
+      });
+    }
 
     res.status(201).json(order);
   } catch (error) {
@@ -141,6 +152,8 @@ export const placeOrder = async (req, res) => {
 // Customer's own orders
 export const getMyOrders = async (req, res) => {
   try {
+    await expireUnpaidOrders();
+
     const orders = await Order.find({ customer: req.user.userId })
       .populate("items.product")
       .sort({ createdAt: -1 });
@@ -192,7 +205,11 @@ export const getSellerOrders = async (req, res) => {
   try {
     const sellerId = req.user.userId;
 
-    const orders = await Order.find({ "items.seller": sellerId })
+    // Online orders only reach the seller once they are paid
+    const orders = await Order.find({
+      "items.seller": sellerId,
+      $nor: [{ paymentMethod: { $in: ONLINE_METHODS }, paymentStatus: { $ne: "paid" } }],
+    })
       .populate("items.product")
       .populate("customer", "name email phone")
       .sort({ createdAt: -1 });

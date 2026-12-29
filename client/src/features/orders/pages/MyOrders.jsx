@@ -70,6 +70,8 @@ const MyOrders = () => {
                     order.paymentStatus === "paid" ? "paid" : "pending"
                   }`}
                 >
+                  {{ esewa: "eSewa", khalti: "Khalti" }[order.paymentMethod] || "Cash on Delivery"}
+                  {" · "}
                   {order.paymentStatus}
                 </span>
               </div>

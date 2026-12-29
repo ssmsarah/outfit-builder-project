@@ -16,12 +16,6 @@ const Footer = () => {
             Discover your style, explore your favorite stores,
             and make every look your own.
           </p>
-
-          <div className="footer-socials">
-            <a href="#" aria-label="Instagram">Instagram</a>
-            <a href="#" aria-label="Facebook">Facebook</a>
-            <a href="#" aria-label="TikTok">TikTok</a>
-          </div>
         </div>
 
         {/* Shop */}
