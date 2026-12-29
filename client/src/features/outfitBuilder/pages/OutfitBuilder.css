@@ -663,3 +663,355 @@
     flex-basis: 96px;
   }
 }
+
+/* =========================================================
+   POLISH: header, progress tracker, richer cards, preview
+   ========================================================= */
+
+.ob-page {
+  background: linear-gradient(180deg, #fff1f4 0%, #fff8f8 320px);
+}
+
+.ob-header {
+  margin-bottom: 28px;
+}
+
+.ob-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ob-pink-soft);
+  color: var(--ob-pink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+/* Progress tracker */
+.ob-progress {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  margin: 0 0 24px;
+  padding: 14px 10px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--ob-border);
+  border-radius: 16px;
+  box-shadow: 0 4px 15px rgba(217, 93, 129, 0.08);
+}
+
+.ob-progress li {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--ob-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ob-progress li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: calc(50% + 20px);
+  width: calc(100% - 40px);
+  height: 2px;
+  background: var(--ob-border);
+}
+
+.ob-progress li.done:not(:last-child)::after {
+  background: var(--ob-pink);
+}
+
+.ob-progress-dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--ob-border);
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ob-progress li.current .ob-progress-dot {
+  border-color: var(--ob-pink);
+  color: var(--ob-pink);
+  box-shadow: 0 0 0 4px rgba(217, 93, 129, 0.15);
+}
+
+.ob-progress li.current,
+.ob-progress li.done {
+  color: var(--ob-text);
+}
+
+.ob-progress li.done .ob-progress-dot {
+  background: var(--ob-pink);
+  border-color: var(--ob-pink);
+  color: #fff;
+}
+
+/* Steps */
+.ob-step {
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 6px 22px rgba(217, 93, 129, 0.08);
+}
+
+.ob-step.done {
+  border-color: var(--ob-pink-border);
+}
+
+.ob-step-number {
+  width: 34px;
+  height: 34px;
+  box-shadow: 0 3px 8px rgba(217, 93, 129, 0.3);
+}
+
+.ob-step-title em {
+  color: var(--ob-pink);
+}
+
+.ob-step.locked {
+  opacity: 0.55;
+  background: #fdfafa;
+}
+
+.ob-status {
+  background: #fffafb;
+}
+
+/* Cards */
+.ob-card {
+  transition: transform 0.18s;
+}
+
+.ob-card:hover {
+  transform: translateY(-3px);
+}
+
+.ob-card:focus-visible .ob-card-image {
+  outline: 3px solid var(--ob-pink);
+  outline-offset: 2px;
+}
+
+.ob-card-image {
+  border-radius: 16px;
+  background: linear-gradient(160deg, #fff 0%, #fdf1f4 100%);
+}
+
+.ob-card:hover .ob-card-image {
+  box-shadow: 0 8px 18px rgba(217, 93, 129, 0.18);
+}
+
+.ob-card-image img {
+  transition: transform 0.25s;
+}
+
+.ob-card:hover .ob-card-image img {
+  transform: scale(1.06);
+}
+
+.ob-card-badge {
+  background: var(--ob-pink);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(217, 93, 129, 0.35);
+}
+
+.ob-filters button {
+  padding: 8px 20px;
+  font-weight: 500;
+}
+
+.ob-subpanel {
+  background: #fffafb;
+  border-radius: 16px;
+}
+
+/* Preview panel */
+.ob-preview {
+  border-radius: 22px;
+  box-shadow: 0 10px 30px rgba(217, 93, 129, 0.14);
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.ob-collage {
+  background: radial-gradient(circle at 50% 30%, #fff 0%, #fdeaee 100%);
+  border: 1px solid var(--ob-border);
+  border-radius: 16px;
+  min-height: 340px;
+}
+
+.ob-collage-main img,
+.ob-collage-side img {
+  background: #fff;
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.ob-collage-main img {
+  max-height: 170px;
+}
+
+.ob-summary-row {
+  border-radius: 12px;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.ob-summary-row:hover {
+  transform: translateX(2px);
+}
+
+.ob-summary-row:not(.empty) {
+  border-color: var(--ob-pink-border);
+  background: #fffafb;
+}
+
+.ob-complete {
+  padding: 14px;
+  font-size: 15px;
+  box-shadow: 0 6px 16px rgba(217, 93, 129, 0.35);
+}
+
+.ob-complete:disabled {
+  box-shadow: none;
+}
+
+/* Mobile bottom bar */
+.ob-mobilebar {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .ob-page {
+    padding-bottom: 100px;
+  }
+
+  .ob-preview {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .ob-mobilebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #fff;
+    border-top: 1px solid var(--ob-border);
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+  }
+
+  .ob-mobilebar div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ob-mobilebar small {
+    color: var(--ob-muted);
+    font-size: 11px;
+  }
+
+  .ob-mobilebar strong {
+    font-size: 16px;
+  }
+
+  .ob-mobilebar button {
+    padding: 11px 22px;
+    border: none;
+    border-radius: 999px;
+    background: var(--ob-pink);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 560px) {
+  .ob-progress {
+    padding: 12px 4px;
+  }
+
+  .ob-progress li {
+    font-size: 11px;
+  }
+
+  .ob-progress li:not(:last-child)::after {
+    left: calc(50% + 18px);
+    width: calc(100% - 36px);
+  }
+
+  .ob-step {
+    padding: 16px;
+  }
+}
+
+/* Compact preview so it fits a laptop screen without scrolling */
+@media (min-width: 981px) {
+  .ob-preview {
+    padding: 16px;
+    scrollbar-width: none;
+  }
+
+  .ob-preview::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ob-preview h2 {
+    margin-bottom: 12px;
+  }
+
+  .ob-preview h3 {
+    margin: 14px 0 8px;
+  }
+
+  .ob-collage {
+    min-height: 250px;
+    padding: 10px;
+  }
+
+  .ob-collage-main img {
+    max-height: 130px;
+  }
+
+  .ob-collage-side img {
+    max-height: 60px;
+  }
+
+  .ob-summary {
+    gap: 6px;
+  }
+
+  .ob-summary-row {
+    padding: 5px 10px 5px 6px;
+  }
+
+  .ob-summary-thumb {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ob-message {
+    margin-top: 12px;
+    padding: 12px;
+  }
+}

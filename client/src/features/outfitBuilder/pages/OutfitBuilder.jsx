@@ -654,6 +654,23 @@ const OutfitBuilder = () => {
     }
   };
 
+  const matchDone = isDressSelected ? !!selectedTop : !!matchedPiece;
+  const progressSteps = [
+    { label: startWith === "dresses" ? "Dress" : startNoun === "top" ? "Top" : "Bottom", done: !!startPiece },
+    ...(startWith === "dresses"
+      ? []
+      : [{ label: startNoun === "top" ? "Bottom" : "Top", done: matchDone }]),
+    { label: "Shoes", done: !!selectedShoes },
+    { label: "Accessories", done: selectedAccessories.length > 0 },
+  ];
+  const currentStepIndex = progressSteps.findIndex((step) => !step.done);
+  const shoesNumber = startWith === "dresses" ? 2 : 3;
+
+  const scrollToPreview = () =>
+    document
+      .getElementById("ob-preview")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+
   return (
     <div className="ob-page">
       <div className="ob-layout">
@@ -661,6 +678,9 @@ const OutfitBuilder = () => {
         <div className="ob-main">
           <header className="ob-header">
             <div>
+              <span className="ob-eyebrow">
+                <Sparkles size={14} /> Style it your way
+              </span>
               <h1>Outfit Builder</h1>
               <p>
                 Start with a top, a bottom or a full dress, and we'll suggest
@@ -677,9 +697,27 @@ const OutfitBuilder = () => {
             )}
           </header>
 
+          {/* PROGRESS TRACKER */}
+          <ol className="ob-progress" aria-label="Outfit progress">
+            {progressSteps.map((step, index) => (
+              <li
+                key={step.label}
+                className={`${step.done ? "done" : ""} ${
+                  index === currentStepIndex ? "current" : ""
+                }`}
+              >
+                <span className="ob-progress-dot">
+                  {step.done ? <Check size={13} strokeWidth={3} /> : index + 1}
+                </span>
+                <span className="ob-progress-label">{step.label}</span>
+              </li>
+            ))}
+          </ol>
+
           {/* STEP 1 - TOP / BOTTOM / DRESS */}
-          <section className="ob-step" ref={sectionRefs.start}>
+          <section className={`ob-step ${startPiece ? "done" : ""}`} ref={sectionRefs.start}>
             <StepTitle
+              done={!!startPiece}
               number={1}
               title="Select a"
               highlight={
@@ -779,10 +817,11 @@ const OutfitBuilder = () => {
           {/* STEP 2 - MATCHING BOTTOMS OR TOPS */}
           {startWith !== "dresses" && (
             <section
-              className={`ob-step ${startPiece ? "" : "locked"}`}
+              className={`ob-step ${startPiece ? "" : "locked"} ${matchDone ? "done" : ""}`}
               ref={sectionRefs.match}
             >
               <StepTitle
+                done={matchDone}
                 number={2}
                 title="Compatible"
                 highlight={matchGroup.toUpperCase()}
@@ -863,10 +902,10 @@ const OutfitBuilder = () => {
 
           {/* STEP 3 - SHOES */}
           <section
-            className={`ob-step ${readyForShoes ? "" : "locked"}`}
+            className={`ob-step ${readyForShoes ? "" : "locked"} ${selectedShoes ? "done" : ""}`}
             ref={sectionRefs.shoes}
           >
-            <StepTitle number={3} title="Compatible" highlight="SHOES" />
+            <StepTitle number={shoesNumber} done={!!selectedShoes} title="Compatible" highlight="SHOES" />
 
             {!readyForShoes ? (
               <div className="ob-status">
@@ -898,10 +937,10 @@ const OutfitBuilder = () => {
 
           {/* STEP 4 - ACCESSORIES */}
           <section
-            className={`ob-step ${selectedShoes ? "" : "locked"}`}
+            className={`ob-step ${selectedShoes ? "" : "locked"} ${selectedAccessories.length ? "done" : ""}`}
             ref={sectionRefs.accessories}
           >
-            <StepTitle number={4} title="Compatible" highlight="ACCESSORIES" />
+            <StepTitle number={shoesNumber + 1} done={selectedAccessories.length > 0} title="Compatible" highlight="ACCESSORIES" />
 
             {!selectedShoes ? (
               <div className="ob-status">Select shoes to see matching accessories.</div>
@@ -931,7 +970,7 @@ const OutfitBuilder = () => {
         </div>
 
         {/* ================= RIGHT: OUTFIT PREVIEW ================= */}
-        <aside className="ob-preview">
+        <aside className="ob-preview" id="ob-preview">
           <h2>Your Complete Outfit</h2>
 
           <div className="ob-collage">
@@ -1052,13 +1091,27 @@ const OutfitBuilder = () => {
           )}
         </aside>
       </div>
+
+      {startPiece && (
+        <div className="ob-mobilebar">
+          <div>
+            <small>Estimated total</small>
+            <strong>Rs. {totalPrice.toLocaleString()}</strong>
+          </div>
+          <button type="button" onClick={scrollToPreview}>
+            View my outfit
+          </button>
+        </div>
+      )}
     </div>
   );
 };
 
-const StepTitle = ({ number, title, highlight }) => (
+const StepTitle = ({ number, title, highlight, done = false }) => (
   <div className="ob-step-title">
-    <span className="ob-step-number">{number}</span>
+    <span className="ob-step-number">
+      {done ? <Check size={16} strokeWidth={3} /> : number}
+    </span>
     <h2>
       {title} <em>{highlight}</em>
     </h2>
