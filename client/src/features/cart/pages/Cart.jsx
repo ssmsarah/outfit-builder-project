@@ -1,3 +1,4 @@
+import { useShippingRule, shippingCharge } from "../../../utils/shipping";
 import { useNavigate } from "react-router-dom";
 import { Trash2, Minus, Plus, ShoppingBag, Store, Heart, Tag } from "lucide-react";
 import { useCart } from "../../../context/CartContext";
@@ -44,6 +45,10 @@ const Cart = () => {
   );
 
   const savings = subtotal - discountedTotal;
+
+  const rule = useShippingRule();
+  const itemsTotal = discountedTotal;
+  const shipping = shippingCharge(rule, itemsTotal);
 
   const groupedByStore = items.reduce((groups, item) => {
     const storeName = item.product?.store || "Shoppea Store";
@@ -196,12 +201,18 @@ const Cart = () => {
 
             <div className="cart-summary-row">
               <span>Shipping</span>
-              <span>Free</span>
+              <span>{shipping === 0 ? "Free" : `Rs. ${shipping}`}</span>
             </div>
+
+            {shipping > 0 && (
+              <p className="shipping-hint">
+                Add Rs. {rule.freeFrom - itemsTotal} more to get free shipping.
+              </p>
+            )}
 
             <div className="cart-summary-row cart-summary-total">
               <span>Total</span>
-              <span>Rs. {discountedTotal}</span>
+              <span>Rs. {discountedTotal + shipping}</span>
             </div>
 
             <button

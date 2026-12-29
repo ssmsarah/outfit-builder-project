@@ -9,7 +9,14 @@ import {
 } from "../controllers/orderController.js";
 import { protect, requireRole } from "../middleware/authMiddleware.js";
 
+import { SHIPPING_FEE, FREE_SHIPPING_FROM } from "../config/shipping.js";
+
 const router = express.Router();
+
+// Public: lets the cart and checkout show the same charge the server will apply
+router.get("/shipping-rule", (req, res) =>
+  res.json({ fee: SHIPPING_FEE, freeFrom: FREE_SHIPPING_FROM })
+);
 
 router.use(protect);
 

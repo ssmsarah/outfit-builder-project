@@ -5,6 +5,7 @@ import User from "../models/User.js";
 import { logInteraction } from "../services/interactionService.js";
 import { releaseStock } from "../services/orderLifecycle.js";
 import { expireUnpaidOrders } from "../services/paymentService.js";
+import { shippingFor } from "../config/shipping.js";
 import { getEsewaConfig, getKhaltiConfig, ONLINE_METHODS } from "../config/payments.js";
 
 class OrderError extends Error {
@@ -105,10 +106,13 @@ export const placeOrder = async (req, res) => {
         totalAmount += unitPrice * quantity;
       }
 
+      const shippingCharge = shippingFor(totalAmount);
+
       order = await Order.create({
         customer: req.user.userId,
         items: orderItems,
-        totalAmount,
+        shippingCharge,
+        totalAmount: totalAmount + shippingCharge,
         shippingAddress,
         paymentMethod,
       });

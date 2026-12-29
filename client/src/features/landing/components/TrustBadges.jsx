@@ -5,7 +5,7 @@ const badges = [
   {
     icon: Truck,
     title: "Free Shipping",
-    subtitle: "On orders over Rs. 5,000",
+    subtitle: "On orders of Rs. 3,000 or more",
   },
   {
     icon: RotateCcw,

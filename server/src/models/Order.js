@@ -47,6 +47,12 @@ const orderSchema = new mongoose.Schema(
       },
     ],
 
+    // What the shopper pays for delivery. totalAmount already includes it.
+    shippingCharge: {
+      type: Number,
+      default: 0,
+    },
+
     totalAmount: {
       type: Number,
       required: true,

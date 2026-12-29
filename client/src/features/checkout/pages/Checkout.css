@@ -164,3 +164,13 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.shipping-hint {
+  margin: -4px 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff5f7;
+  color: #c84e72;
+  font-size: 12px;
+  font-weight: 600;
+}

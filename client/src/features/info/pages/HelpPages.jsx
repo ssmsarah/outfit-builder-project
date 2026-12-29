@@ -22,7 +22,14 @@ import {
   PackageCheck,
 } from "lucide-react";
 import DocPage, { Section } from "./DocPage";
-import { SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, RETURN_DAYS } from "../../../config/site";
+import {
+  SITE_NAME,
+  SUPPORT_EMAIL,
+  SUPPORT_PHONE,
+  RETURN_DAYS,
+  SHIPPING_FEE,
+  FREE_SHIPPING_FROM,
+} from "../../../config/site";
 
 /* ------------------------------------------------------------------ */
 
@@ -89,8 +96,8 @@ const FAQS = [
     "You can pay with Cash on Delivery, eSewa or Khalti. Online payment options appear at checkout when they are available.",
   ],
   [
-    "Is shipping free?",
-    "Yes. Checkout shows the delivery charge for your order, and it is currently free.",
+    "How much is shipping?",
+    `Delivery is Rs. ${SHIPPING_FEE} per order, and free when your items add up to Rs. ${FREE_SHIPPING_FROM.toLocaleString()} or more. Checkout shows the exact charge before you pay.`,
   ],
   [
     "Can I order from more than one store at once?",
@@ -179,9 +186,11 @@ export const ShippingPage = () => (
 
     <Section title="Delivery charge" icon={Wallet}>
       <p>
-        The delivery charge is shown in your order summary at checkout before you pay. It is
-        currently free.
+        Delivery costs a flat Rs. {SHIPPING_FEE} per order. It is free when the items in your order
+        add up to Rs. {FREE_SHIPPING_FROM.toLocaleString()} or more, after any discounts. This is
+        a single charge for the whole order, even if it has items from several stores.
       </p>
+      <p>The charge is shown in your cart and in your order summary at checkout before you pay.</p>
     </Section>
 
     <Section title="Delivery time" icon={Clock}>

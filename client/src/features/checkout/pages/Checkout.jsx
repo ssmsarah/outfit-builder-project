@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../../api/axios";
+import { useShippingRule, shippingCharge } from "../../../utils/shipping";
 import { useCart } from "../../../context/CartContext";
 import "../../cart/pages/Cart.css";
 import "./Checkout.css";
@@ -87,6 +88,11 @@ const Checkout = () => {
     (sum, item) => sum + unitPrice(item.product) * item.quantity,
     0
   );
+
+  const rule = useShippingRule();
+  const itemsTotal = subtotal;
+  const shipping = shippingCharge(rule, itemsTotal);
+  const total = subtotal + shipping;
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -253,12 +259,18 @@ const Checkout = () => {
 
           <div className="cart-summary-row">
             <span>Shipping</span>
-            <span>Free</span>
+            <span>{shipping === 0 ? "Free" : `Rs. ${shipping}`}</span>
           </div>
+
+          {shipping > 0 && (
+            <p className="shipping-hint">
+              Add Rs. {rule.freeFrom - itemsTotal} more to get free shipping.
+            </p>
+          )}
 
           <div className="cart-summary-row cart-summary-total">
             <span>Total</span>
-            <span>Rs. {subtotal}</span>
+            <span>Rs. {total}</span>
           </div>
 
           {gatewaySlow && (
@@ -285,7 +297,7 @@ const Checkout = () => {
                 : "Taking you to payment..."
               : paymentMethod === "cod"
                 ? "Place Order"
-                : `Pay Rs. ${subtotal}`}
+                : `Pay Rs. ${total}`}
           </button>
         </div>
 

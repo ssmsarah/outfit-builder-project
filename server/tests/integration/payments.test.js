@@ -121,7 +121,7 @@ describe("online payments (eSewa and Khalti) - integration", () => {
       const start = await request(app)
         .post("/api/payments/khalti/initiate").set(bearer(shopper)).send({ orderId: placed.body._id });
       expect(start.body.paymentUrl).toBe("https://khalti.test/pay/pidx-1");
-      expect(gateway.khaltiInitBody.amount).toBe(200000); // Rs. 2,000 in paisa
+      expect(gateway.khaltiInitBody.amount).toBe(210000); // Rs. 2,100 (items + shipping) in paisa
       expect(gateway.khaltiInitBody.return_url).toBe(`https://shop.test/payment/khalti/${placed.body._id}`);
 
       // Shopper comes back, but Khalti says not completed
@@ -129,7 +129,7 @@ describe("online payments (eSewa and Khalti) - integration", () => {
       expect(notYet.body.paid).toBe(false);
       expect((await Order.findById(placed.body._id)).paymentStatus).toBe("pending");
 
-      gateway.khalti = { status: "Completed", total_amount: 200000, transaction_id: "TXN1" };
+      gateway.khalti = { status: "Completed", total_amount: 210000, transaction_id: "TXN1" };
       const done = await request(app).post("/api/payments/verify").set(bearer(shopper)).send({ orderId: placed.body._id });
       expect(done.body.paid).toBe(true);
 
@@ -157,13 +157,13 @@ describe("online payments (eSewa and Khalti) - integration", () => {
 
       const { fields, url } = res.body;
       expect(url).toContain("esewa.com.np");
-      expect(fields.total_amount).toBe("2000");
+      expect(fields.total_amount).toBe("2100");
       expect(fields.success_url).toBe(`https://shop.test/payment/esewa/${placed.body._id}/success`);
       expect(fields.success_url).not.toContain("?");
 
       const expected = crypto
         .createHmac("sha256", ESEWA_SECRET)
-        .update(`total_amount=2000,transaction_uuid=${fields.transaction_uuid},product_code=EPAYTEST`)
+        .update(`total_amount=2100,transaction_uuid=${fields.transaction_uuid},product_code=EPAYTEST`)
         .digest("base64");
       expect(fields.signature).toBe(expected);
     });
@@ -176,10 +176,10 @@ describe("online payments (eSewa and Khalti) - integration", () => {
 
     it("marks the order paid when eSewa's reply is genuine and eSewa confirms it", async () => {
       const { id, uuid } = await startEsewa();
-      gateway.esewa = { status: "COMPLETE", total_amount: "2000.0", ref_id: "REF9" };
+      gateway.esewa = { status: "COMPLETE", total_amount: "2100.0", ref_id: "REF9" };
 
       const res = await request(app).post("/api/payments/verify").set(bearer(shopper))
-        .send({ orderId: id, data: esewaReply({ total_amount: "2,000.0", transaction_uuid: uuid }) });
+        .send({ orderId: id, data: esewaReply({ total_amount: "2,100.0", transaction_uuid: uuid }) });
 
       expect(res.body.paid).toBe(true);
       const saved = await Order.findById(id);
@@ -190,10 +190,10 @@ describe("online payments (eSewa and Khalti) - integration", () => {
 
     it("rejects a reply signed with the wrong key", async () => {
       const { id, uuid } = await startEsewa();
-      gateway.esewa = { status: "COMPLETE", total_amount: "2000" };
+      gateway.esewa = { status: "COMPLETE", total_amount: "2100" };
 
       const res = await request(app).post("/api/payments/verify").set(bearer(shopper))
-        .send({ orderId: id, data: esewaReply({ total_amount: "2000", transaction_uuid: uuid }, "attacker-key") });
+        .send({ orderId: id, data: esewaReply({ total_amount: "2100", transaction_uuid: uuid }, "attacker-key") });
 
       expect(res.status).toBe(400);
       expect((await Order.findById(id)).paymentStatus).toBe("pending");
@@ -202,7 +202,7 @@ describe("online payments (eSewa and Khalti) - integration", () => {
     it("rejects a genuine reply that belongs to a different attempt", async () => {
       const { id } = await startEsewa();
       const res = await request(app).post("/api/payments/verify").set(bearer(shopper))
-        .send({ orderId: id, data: esewaReply({ total_amount: "2000", transaction_uuid: "someone-else" }) });
+        .send({ orderId: id, data: esewaReply({ total_amount: "2100", transaction_uuid: "someone-else" }) });
       expect(res.status).toBe(400);
     });
 
@@ -211,7 +211,7 @@ describe("online payments (eSewa and Khalti) - integration", () => {
       fakeFetch.mockClear();
 
       const res = await request(app).post("/api/payments/verify").set(bearer(shopper))
-        .send({ orderId: id, data: esewaReply({ total_amount: "2000.0", transaction_uuid: uuid }) });
+        .send({ orderId: id, data: esewaReply({ total_amount: "2100.0", transaction_uuid: uuid }) });
 
       expect(res.body.paid).toBe(true);
       expect(fakeFetch).not.toHaveBeenCalled();
@@ -219,7 +219,7 @@ describe("online payments (eSewa and Khalti) - integration", () => {
 
     it("a genuine reply for the wrong amount is not accepted", async () => {
       const { id, uuid } = await startEsewa();
-      gateway.esewa = { status: "PENDING", total_amount: "2000" };
+      gateway.esewa = { status: "PENDING", total_amount: "2100" };
 
       const res = await request(app).post("/api/payments/verify").set(bearer(shopper))
         .send({ orderId: id, data: esewaReply({ total_amount: "10", transaction_uuid: uuid }) });
@@ -230,10 +230,10 @@ describe("online payments (eSewa and Khalti) - integration", () => {
 
     it("a signed reply that is not COMPLETE falls back to asking eSewa", async () => {
       const { id, uuid } = await startEsewa();
-      gateway.esewa = { status: "PENDING", total_amount: "2000" };
+      gateway.esewa = { status: "PENDING", total_amount: "2100" };
 
       const res = await request(app).post("/api/payments/verify").set(bearer(shopper))
-        .send({ orderId: id, data: esewaReply({ status: "PENDING", total_amount: "2000", transaction_uuid: uuid }) });
+        .send({ orderId: id, data: esewaReply({ status: "PENDING", total_amount: "2100", transaction_uuid: uuid }) });
 
       expect(res.body.paid).toBe(false);
       expect((await Order.findById(id)).paymentStatus).toBe("pending");
@@ -305,7 +305,7 @@ describe("online payments (eSewa and Khalti) - integration", () => {
     it("never cancels an order Khalti says was paid", async () => {
       const placed = await order("khalti");
       await request(app).post("/api/payments/khalti/initiate").set(bearer(shopper)).send({ orderId: placed.body._id });
-      gateway.khalti = { status: "Completed", total_amount: 200000, transaction_id: "T" };
+      gateway.khalti = { status: "Completed", total_amount: 210000, transaction_id: "T" };
 
       const res = await request(app).post("/api/payments/cancel").set(bearer(shopper)).send({ orderId: placed.body._id });
       expect(res.body.paid).toBe(true);
@@ -347,7 +347,7 @@ describe("online payments (eSewa and Khalti) - integration", () => {
         const { pidx } = JSON.parse(options.body || "{}");
         return Response.json(
           pidx === "paid-pidx"
-            ? { status: "Completed", total_amount: 100000, transaction_id: "T2" }
+            ? { status: "Completed", total_amount: 110000, transaction_id: "T2" }
             : { status: "Expired" }
         );
       });
@@ -364,7 +364,7 @@ describe("online payments (eSewa and Khalti) - integration", () => {
       await request(app).post("/api/payments/khalti/initiate").set(bearer(shopper)).send({ orderId: placed.body._id });
       await request(app).post("/api/payments/cancel").set(bearer(shopper)).send({ orderId: placed.body._id });
 
-      gateway.khalti = { status: "Completed", total_amount: 200000, transaction_id: "LATE" };
+      gateway.khalti = { status: "Completed", total_amount: 210000, transaction_id: "LATE" };
       const res = await request(app).post("/api/payments/verify").set(bearer(shopper)).send({ orderId: placed.body._id });
 
       expect(res.status).toBe(409);

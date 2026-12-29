@@ -57,6 +57,12 @@ const OrderConfirmation = () => {
               <span>Order Number</span>
               <strong>#{order._id.slice(-8).toUpperCase()}</strong>
             </div>
+            {order.shippingCharge > 0 && (
+              <div>
+                <span>Shipping</span>
+                <strong>Rs. {order.shippingCharge}</strong>
+              </div>
+            )}
             <div>
               <span>Total Amount</span>
               <strong>Rs. {order.totalAmount}</strong>
