@@ -42,21 +42,9 @@
 }
 
 .doc-hero {
-  padding: 64px 20px 84px;
+  padding: 52px 20px 76px;
   text-align: center;
   background: linear-gradient(180deg, #fdeaee 0%, #fff8f8 100%);
-}
-
-.doc-hero-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 62px;
-  height: 62px;
-  margin-bottom: 14px;
-  border-radius: 50%;
-  background: #d95d81;
-  color: #ffffff;
-  box-shadow: 0 8px 20px rgba(217, 93, 129, 0.35);
 }
 
 .doc-hero h1 {

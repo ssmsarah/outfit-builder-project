@@ -2,14 +2,9 @@ import { Link } from "react-router-dom";
 import "./InfoPage.css";
 
 /* A help or policy page: a banner, then the content in cards */
-const DocPage = ({ title, intro, icon: Icon, numbered = false, children }) => (
+const DocPage = ({ title, intro, numbered = false, children }) => (
   <div className="doc-page">
     <header className="doc-hero">
-      {Icon && (
-        <span className="doc-hero-icon">
-          <Icon size={28} />
-        </span>
-      )}
       <h1>{title}</h1>
       {intro && <p>{intro}</p>}
     </header>
